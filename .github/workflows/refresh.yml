@@ -1,0 +1,54 @@
+name: refresh subscription
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/refresh.yml"
+      - "scripts/**"
+      - "tools/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build JP+KR subscription
+        run: |
+          python3 -I scripts/build_clash.py --country JP,KR --out /tmp/new.yaml
+
+      - name: Get mihomo core
+        run: |
+          curl -sSfL -o /tmp/mihomo.gz \
+            https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-v1.19.34.gz
+          gunzip /tmp/mihomo.gz && chmod +x /tmp/mihomo
+
+      - name: Test every node
+        run: |
+          python3 -I tools/check_nodes.py /tmp/mihomo /tmp/new.yaml status.json
+
+      - name: Publish (only when at least one node works)
+        run: |
+          cp /tmp/new.yaml vpngate-jp-kr.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898328+github-actions[bot]@users.noreply.github.com"
+          git add vpngate-jp-kr.yaml status.json
+          git diff --cached --quiet && exit 0
+          git commit -m "refresh nodes $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
