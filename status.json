@@ -1,10 +1,10 @@
 {
-  "checked_at": "2026-12-29T23:32:49Z",
+  "checked_at": "2026-12-30T06:12:39Z",
   "core": "v1.19.34",
   "alive_per_country": {
-    "JP": 5,
-    "KR": 2
+    "JP": 7,
+    "KR": 5
   },
   "total": 16,
-  "alive_total": 7
+  "alive_total": 12
 }
